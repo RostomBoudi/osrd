@@ -1,9 +1,22 @@
 import { useCallback } from 'react';
 
-import { useDraw } from '../hooks/useCanvas';
-import { type DataPoint, type DrawingFunction } from '../lib/types';
+import {
+  PointPickingElement,
+  type QuadrilateralPickingElement,
+  SegmentPickingElement,
+} from './PathLayer';
+import { useDraw, usePicking } from '../hooks/useCanvas';
+import {
+  type DataPoint,
+  type DrawingFunction,
+  type PickingDrawingFunction,
+  type Point,
+} from '../lib/types';
+import { drawAliasedDisc, drawAliasedLine, drawAliasedQuadrilateral } from '../utils/canvas';
+import { hexToRgb, indexToColor } from '../utils/colors';
 
 export type QuadrilateralProps = {
+  id: string;
   vertices: [DataPoint, DataPoint, DataPoint, DataPoint];
   style: {
     backgroundColor: string;
@@ -21,7 +34,7 @@ export type QuadrilateralProps = {
  *     vertices[3] /________/ vertices[2]
  *
  */
-export const Quadrilateral = ({ vertices, style }: QuadrilateralProps) => {
+export const Quadrilateral = ({ id, vertices, style }: QuadrilateralProps) => {
   const drawRegion = useCallback<DrawingFunction>(
     (ctx, { getSpacePixel, getTimePixel }) => {
       ctx.save();
@@ -42,7 +55,30 @@ export const Quadrilateral = ({ vertices, style }: QuadrilateralProps) => {
     },
     [vertices, style]
   );
+
   useDraw('background', drawRegion);
+
+  const drawPicking = useCallback<PickingDrawingFunction>(
+    (imageData, stcContext, scalingRatio) => {
+      const { registerPickingElement, getSpacePixel, getTimePixel } = stcContext;
+
+      const pickingElement: QuadrilateralPickingElement = {
+        type: 'quadrilateral',
+        pathId: id,
+        vertices: vertices,
+      };
+      const index = registerPickingElement(pickingElement);
+      const pointColor = hexToRgb(indexToColor(index));
+
+      const points = pickingElement.vertices.map((point) => ({
+        x: getTimePixel(point.time),
+        y: getSpacePixel(point.position),
+      })) as [Point, Point, Point, Point];
+      drawAliasedQuadrilateral(imageData, points, pointColor, scalingRatio);
+    },
+    [id, vertices]
+  );
+  usePicking('paths', drawPicking);
 
   return null;
 };

@@ -243,6 +243,57 @@ export function drawAliasedRect(
 }
 
 /**
+ * This function draws an aliased quadrilateral using vertices on the given ImageData.
+ */
+export function drawAliasedQuadrilateral(
+  imageData: ImageData,
+  points: [Point, Point, Point, Point],
+  [r, g, b]: RGBColor | RGBAColor,
+  scalingRatio = 1
+) {
+  // Scale point according to the scaling ratio
+  const scaledPoints = points.map(({ x, y }) => ({
+    x: Math.round(x * scalingRatio),
+    y: Math.round(y * scalingRatio),
+  }));
+
+  // Calculate the bounding box of the quadrilateral
+  const xs = scaledPoints.map(p => p.x);
+  const ys = scaledPoints.map(p => p.y);
+  const xMin = clamp(Math.min(...xs), 0, imageData.width);
+  const xMax = clamp(Math.max(...xs), 0, imageData.width);
+  const yMin = clamp(Math.min(...ys), 0, imageData.height);
+  const yMax = clamp(Math.max(...ys), 0, imageData.height);
+
+  // Function to check if a point is inside the quadrilateral using the cross product method
+  function isInsideQuad(px: number, py: number) {
+    let sign = 0;
+    for (let i = 0; i < 4; i++) {
+      const p1 = scaledPoints[i];
+      const p2 = scaledPoints[(i + 1) % 4];
+      const cross = (px - p1.x) * (p2.y - p1.y) - (py - p1.y) * (p2.x - p1.x);
+      if (cross !== 0) {
+        if (sign === 0) sign = Math.sign(cross);
+        else if (Math.sign(cross) !== sign) return false;
+      }
+    }
+    return true;
+  }
+
+  for (let i = xMin; i < xMax; i++) {
+    for (let j = yMin; j < yMax; j++) {
+      if (isInsideQuad(i, j)) {
+        const index: number = (j * imageData.width + i) * 4;
+        imageData.data[index] = r;
+        imageData.data[index + 1] = g;
+        imageData.data[index + 2] = b;
+        imageData.data[index + 3] = 255;
+      }
+    }
+  }
+}
+
+/**
  * This function draws a "stop" path extremity.
  * That handles a path that stops or starts exactly in an operational points included in the line
  * represented in the chart.

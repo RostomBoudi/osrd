@@ -40,6 +40,12 @@ export type SegmentPickingElement = PickingElement & {
   to: Point;
 };
 
+export type QuadrilateralPickingElement = PickingElement & {
+  type: 'quadrilateral';
+  pathId: string;
+  vertices: [DataPoint, DataPoint, DataPoint, DataPoint];
+};
+
 export function isPointPickingElement(element: PickingElement): element is PointPickingElement {
   return element.type === 'point';
 }
